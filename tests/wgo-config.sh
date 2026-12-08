@@ -58,8 +58,30 @@ if [[ $action == "up" ]]; then
     install -m 0600 "$config" "/etc/wireguard/$interface.conf"
 
     export WG_QUICK_USERSPACE_IMPLEMENTATION="$binary"
-    wg-quick up "$interface"
 
+    # wg-quick normally creates a kernel interface first whenever the
+    # WireGuard kernel module is installed. Intercept only its `ip link add
+    # ... type wireguard` probe so wg-quick falls back to the userspace binary.
+    ip_real=$(command -v ip)
+    ip_wrapper_dir=$(mktemp -d)
+    chmod 0700 "$ip_wrapper_dir"
+    cat >"$ip_wrapper_dir/ip" <<EOF
+#!/usr/bin/env bash
+set -e
+if [[ \$* =~ ^link[[:space:]]+add[[:space:]]+dev[[:space:]]+[^[:space:]]+[[:space:]]+type[[:space:]]+wireguard$ ]]; then
+    exit 1
+fi
+exec "$ip_real" "\$@"
+EOF
+    chmod 0700 "$ip_wrapper_dir/ip"
+    export PATH="$ip_wrapper_dir:$PATH"
+    trap 'rm -rf "$ip_wrapper_dir"' EXIT
+
+    wg-quick up "$interface"
+    rm -rf "$ip_wrapper_dir"
+    trap - EXIT
+
+    echo "Userspace implementation: $binary"
     echo "Interface started: $interface"
     wg show "$interface" 2>/dev/null || true
 elif [[ $action == "down" ]]; then
