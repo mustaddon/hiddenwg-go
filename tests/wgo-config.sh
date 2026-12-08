@@ -8,13 +8,13 @@ Usage:
   sudo ./tests/wgo-config.sh down <config.conf> [interface]
 
 Examples:
-  sudo ./tests/wgo-config.sh up /path/wg0-client-user1.conf wg0
-  sudo ./tests/wgo-config.sh down /path/wg0-client-user1.conf wg0
+  sudo ./tests/wgo-config.sh up /path/wg0-client-user1.conf wgo0
+  sudo ./tests/wgo-config.sh down /path/wg0-client-user1.conf wgo0
 EOF
 }
 
 if [[ $EUID -ne 0 ]]; then
-    echo "Ошибка: запустите скрипт через sudo/root." >&2
+    echo "Error: run this script as root or with sudo." >&2
     exit 1
 fi
 
@@ -28,13 +28,13 @@ config=$(readlink -f "$2")
 interface=${3:-wg0}
 
 if [[ $interface =~ [^a-zA-Z0-9_.-] || ${#interface} -gt 15 ]]; then
-    echo "Ошибка: некорректное имя интерфейса: $interface" >&2
+    echo "Error: invalid interface name: $interface" >&2
     exit 1
 fi
 
 for command in wg wg-quick ip; do
     if ! command -v "$command" >/dev/null 2>&1; then
-        echo "Ошибка: команда '$command' не найдена. Установите wireguard-tools и iproute2." >&2
+        echo "Error: command '$command' not found. Install wireguard-tools and iproute2." >&2
         exit 1
     fi
 done
@@ -45,12 +45,12 @@ binary=${WIREGUARD_GO_BINARY:-$project_dir/wireguard-go}
 
 if [[ $action == "up" ]]; then
     if [[ ! -f $config ]]; then
-        echo "Ошибка: файл конфигурации не найден: $config" >&2
+        echo "Error: configuration file not found: $config" >&2
         exit 1
     fi
     if [[ ! -x $binary ]]; then
-        echo "Ошибка: исполняемый файл не найден: $binary" >&2
-        echo "На этой машине соберите HiddenWG: make" >&2
+        echo "Error: executable not found: $binary" >&2
+        echo "Build HiddenWG on this machine: make" >&2
         exit 1
     fi
 
@@ -60,7 +60,7 @@ if [[ $action == "up" ]]; then
     export WG_QUICK_USERSPACE_IMPLEMENTATION="$binary"
     wg-quick up "$interface"
 
-    echo "Подключение поднято: $interface"
+    echo "Interface started: $interface"
     wg show "$interface" 2>/dev/null || true
 elif [[ $action == "down" ]]; then
     export WG_QUICK_USERSPACE_IMPLEMENTATION="$binary"
@@ -70,7 +70,7 @@ elif [[ $action == "down" ]]; then
         fi
     }
     rm -f "/etc/wireguard/$interface.conf"
-    echo "Подключение остановлено: $interface"
+    echo "Interface stopped: $interface"
 else
     usage
     exit 1
