@@ -110,16 +110,16 @@ func applyHidden(packet []byte, msgType uint32, peer *Peer) []byte {
 	defer randPool.Put(rng)
 
 	mask := peer.handshake.remoteStatic[:]
+	r := rng.Uint64()
+	binary.LittleEndian.PutUint32(packet, uint32(r))
 
-	if msgType == MessageTransportType && len(packet) <= 896 {
-		packet[0] = (byte(rng.Uint64()) & 0x1E) | 0x40
+	if msgType == MessageTransportType && len(packet) > 896 {
+		packet[0] = (packet[0] & 0x1E) | 0x40
 		xorData(packet, uintSlice(mask, 8))
 		xorHead(packet, mask)
 		return packet
 	}
 
-	r := rng.Uint64()
-	binary.LittleEndian.PutUint32(packet, uint32(r))
 	hlen := hiddenLen(byte(r >> 32))
 	qlen := quicLen + hlen
 	plen := len(packet)
