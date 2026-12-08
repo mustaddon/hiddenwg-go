@@ -123,7 +123,7 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
 		return err
 	}
 
-	packet := make([]byte, MessageInitiationSize)
+	packet := make([]byte, MessageInitiationSize, MessageInitiationSize+HiddenSize)
 	_ = msg.marshal(packet)
 	peer.cookieGenerator.AddMacs(packet)
 
@@ -152,7 +152,7 @@ func (peer *Peer) SendHandshakeResponse() error {
 		return err
 	}
 
-	packet := make([]byte, MessageResponseSize)
+	packet := make([]byte, MessageResponseSize, MessageResponseSize+HiddenSize)
 	_ = response.marshal(packet)
 	peer.cookieGenerator.AddMacs(packet)
 
@@ -184,7 +184,7 @@ func (device *Device) SendHandshakeCookie(initiatingElem *QueueHandshakeElement)
 		return err
 	}
 
-	packet := make([]byte, MessageCookieReplySize)
+	packet := make([]byte, MessageCookieReplySize, MessageCookieReplySize+HiddenSize)
 	_ = reply.marshal(packet)
 	// TODO: allocation could be avoided
 	device.net.bind.Send([][]byte{applyHidden(packet, MessageCookieReplyType, device.indexTable.Lookup(sender).peer)}, initiatingElem.endpoint)

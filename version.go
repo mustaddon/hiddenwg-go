@@ -1,3 +1,3 @@
 package main
 
-const Version = "100.0.20250522"
+const Version = "2.0.20261208"
