@@ -76,6 +76,11 @@ func removeHidden(buffer []byte, device *Device) int {
 
 	mask := device.staticIdentity.publicKey[:]
 	xorHead(buffer, mask)
+
+	if (buffer[0] & 0xE0) != 0x40 {
+		return -1
+	}
+
 	msgType := uint32(0)
 	hlen := int(0)
 
@@ -111,7 +116,7 @@ func applyHidden(packet []byte, msgType uint32, peer *Peer) []byte {
 
 	mask := peer.handshake.remoteStatic[:]
 	r := rng.Uint64()
-	binary.LittleEndian.PutUint32(packet, uint32(r))
+	binary.LittleEndian.PutUint32(packet, uint32(r>>32))
 
 	if msgType == MessageTransportType && len(packet) > 896 {
 		packet[0] = (packet[0] & 0x1E) | 0x40
@@ -120,7 +125,7 @@ func applyHidden(packet []byte, msgType uint32, peer *Peer) []byte {
 		return packet
 	}
 
-	hlen := hiddenLen(byte(r >> 32))
+	hlen := hiddenLen(byte(r))
 	qlen := quicLen + hlen
 	plen := len(packet)
 
