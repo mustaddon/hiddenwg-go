@@ -139,7 +139,7 @@ func applyHidden(packet []byte, msgType uint32, peer *Peer) []byte {
 	copy(quic[qlen:], packet[:plen])
 	rng.randBytes(quic[quicLen:], hlen)
 
-	quic[0] = (quic[0] & 0x1E) | 0x41
+	quic[0] = (byte(r>>16) & 0x1E) | 0x41
 	quic[1] = byte(msgType<<6) | byte(hlen)
 
 	switch msgType {
